@@ -1,4 +1,5 @@
 ﻿using Azure.Core;
+using Microsoft.Identity.Client;
 using ShopTARpe25.ApplicationServices.Services;
 using ShopTARpe25.Core.Dto;
 using ShopTARpe25.Core.ServiceInterface;
@@ -22,117 +23,113 @@ namespace ShopTARpe25.RealEstateTest
                 RoomNumber = 3,
                 BuildingType = "house",
                 CreatedAt = DateTime.UtcNow,
-                ModifiedAt = DateTime.UtcNow
-
+                ModifiedAt = DateTime.UtcNow,
             };
 
             //Act Siin tuleb kutsuda RealEstate Create meetod esile
             var result = await Svc<IRealEstateServices>().Create(dto);
 
-            // Assert
+            //Assert
             Assert.NotNull(result);
-
-            //nüüd uurite kuidas testi käima panna
-
         }
 
-
         //teha test, kus otsib ankeeti id alusel, aga seda ei ole andmebaasis
-
+        //tuli vaade, mis ei sobi rakenduse jaoks.
         [Fact]
-        public async Task ShouldNot_FindRealEstate_WhenIdDoesNotExist()
+        public async Task ShouldNot_GetByIdRealEstate_WhenReturnsEqual()
         {
-            // Arrange
-            Guid databaseGuid = Guid.Parse("54cfecb3-1cf8-4ef4-ab28-7699de10b700");
+            //Arrange
+            Guid databaseGuid = Guid.Parse("d3661e93-4701-40a7-9770-ef18cd3a3253");
             Guid wrongGuid = Guid.NewGuid();
 
-            // Act
+            //Act
             await Svc<IRealEstateServices>().DetailsAsync(databaseGuid);
 
-            // Assert
+            //Assert
             //vastupidist loogikat tuleb kasutada
             Assert.NotEqual(wrongGuid, databaseGuid);
         }
 
-        //mul on vaja testida DetailsAsync meetotit
-        //leiab ankeedi üles
         [Fact]
-
-        public async Task Test_DetailsAsync()
+        public async Task Should_GetByIdRealestate_WhenReturnsEqual()
         {
-            //kui vajutad nupule, siis see guid saadetakse andmebaasi, mida võrreldatakse
-            Guid guid = Guid.Parse("cc78bce1-0537-4b8a-9bd6-bbcb6b647a57");
-            //see guid on juba dnmebaasis olemas ankeedi juures
-            Guid databaseGuid = Guid.Parse("cc78bce1-0537-4b8a-9bd6-bbcb6b647a57");
+            //arrange
+            //see guid on juba andmebaasis olemas ankeedi juures
+            Guid databaseGuid = Guid.Parse("d3661e93-4701-40a7-9770-ef18cd3a3253");
+            //kui vajutad nupule, siis see guid saadetakse andmebaasi, mida võrreldakse
+            Guid guid = Guid.Parse("d3661e93-4701-40a7-9770-ef18cd3a3253");
 
+            //act
             await Svc<IRealEstateServices>().DetailsAsync(guid);
 
+            //assert
             Assert.Equal(databaseGuid, guid);
         }
 
-        //kustutamise meetodit on vaja testida, andmebaasis on ankeet, mida tahan ära kustutada
-
+        //kustutamise meetotit on vaja testida. Andmebaasis on ankeet, mida 
+        //tahan ära kustutada
         [Fact]
         public async Task Should_DeleteByIdRealEstate_WhenDeleteRealEstate()
         {
-
-            // Arrange
+            //arrange
+            //vaja oleks mockida ankeeti e teha meetod, kus on nakeedi andmed
             RealEstateDto dto = MockRealEstateData();
 
-            //Act
+            //act
             var addRealEstate = await Svc<IRealEstateServices>().Create(dto);
             var deleteRealEstate = await Svc<IRealEstateServices>().Delete((Guid)addRealEstate.Id);
 
-            // Assert
-            //võrdlen Id-sid, kas kustutasin ära selle, mis oli andmebaasis
+            //assert
+            //võrdlen Id-sid, kas kustutasin selle ära, mis oli andmebaasis
             Assert.Equal(addRealEstate.Id, deleteRealEstate.Id);
         }
 
         //mul on kaks ankeeti loodud ja ühe kustutan ära
         //assertis võrdlen, kas need kaks on ühesugused
         [Fact]
-        public async Task Should_CreateTwoDatabases_And_DeleteOne()
+        public async Task ShouldNot_DeleteByIdRealEstate_WhenDidNotDeleteRealestate()
         {
-            //Arrange
-            RealEstateDto dto = MockRealEstateData();
+            //arrange
+            var dto = MockRealEstateData();
 
-            //Act
-            var addRealEstate = await Svc<IRealEstateServices>().Create(dto);
+            //act 
+            var realEstate1 = await Svc<IRealEstateServices>().Create(dto);
+            var realEstate2 = await Svc<IRealEstateServices>().Create(dto);
 
-            var addRealEstate2 = await Svc<IRealEstateServices>().Create(dto);
+            var result = await Svc<IRealEstateServices>().Delete((Guid)realEstate2.Id);
 
-            var deleteRealEstate = await Svc<IRealEstateServices>().Delete((Guid)addRealEstate.Id);
-
-            //Assert
-            Assert.NotEqual(addRealEstate2.Id, deleteRealEstate.Id);
+            //assert
+            Assert.NotEqual(realEstate1.Id, result.Id);
         }
 
         //uuendab andmeid
-
         [Fact]
-        public async Task Should_UpdateRealEstate_WhenReturnResult()
+        public async Task Should_UpdateRealEstate_WhenUpdateData()
         {
-            // Arrange
-
-            var guid = new Guid("cc78bce1-0537-4b8a-9bd6-bbcb6b647a57");
+            //arrange
+            var guid = new Guid("d3661e93-4701-40a7-9770-ef18cd3a3253");
 
             RealEstateDto dto = MockRealEstateData();
+
             RealEstateDto domain = new();
 
             domain.Id = guid;
-            domain.Area = 200;
-            domain.Address = "Updated Location";
+            domain.Area = 200.0;
+            domain.Address = "Update Location";
             domain.RoomNumber = 5;
-            domain.BuildingType = "Mansion";
+            domain.BuildingType = "Villa";
             domain.CreatedAt = DateTime.UtcNow;
             domain.ModifiedAt = DateTime.UtcNow;
 
-            // Act
+            //act
             await Svc<IRealEstateServices>().Update(dto);
 
-            // Assert
+            //assert, 5tk teha
             Assert.Equal(domain.Id, guid);
             Assert.NotEqual(dto.Area, domain.Area);
+            Assert.NotEqual(dto.RoomNumber, domain.RoomNumber);
+            //Võrrelda RoomNumbrit ja kasutada DoesNotMatch
+            //DoesNotMatch tahab string andmetüüpe
             Assert.DoesNotMatch(dto.RoomNumber.ToString(), domain.RoomNumber.ToString());
             Assert.DoesNotMatch(dto.Address, domain.Address);
         }
@@ -140,9 +137,75 @@ namespace ShopTARpe25.RealEstateTest
         [Fact]
         public async Task Should_UpdateRealEstate_WhenUpdateDataVersion2()
         {
+            //tuleb kasutada MockRealEstateDataUpdate ja MockRealEstateData2
+            RealEstateDto dto = MockRealEstateData2();
+            RealEstateDto updateDto = MockRealEstateDataUpdate();
+
+            var createRealEstate = await Svc<IRealEstateServices>().Create(dto);
+            var result = await Svc<IRealEstateServices>().Update(updateDto);
+
+            //assert
+            Assert.DoesNotMatch(createRealEstate.Address, result.Address);
+            Assert.NotEqual(createRealEstate.ModifiedAt, result.ModifiedAt);
+        }
+
+        //kasutame ankeeti, kus kõik andmed on NULL
+        //tuleb kasutada Create ja Update ära
+        [Fact]
+        public async Task ShouldNot_UpdateRealEstate_WhenDidNotUpdateData()
+        {
+            //arrange
+            //kasutate MockRealEstateData meetodit, kus on andmed
+            //tuleb kasutada Create meetodit, et andmed luua
+            RealEstateDto dto = MockRealEstateData();
+            RealEstateDto nullDto = MockNullRealEstateData();
+
+            //tuleb teha uus meetod nimega MockNullRealEstateData(),
+            //kus on tühjad andmed e null või ""
+            var createRealEstate = await Svc<IRealEstateServices>().Create(dto);
+            var result = await Svc<IRealEstateServices>().Update(nullDto);
+
+            //assert
+            //toimub võrdlemine, et andmed ei ole võrdsed
+            Assert.NotEqual(createRealEstate.Id, result.Id);
+            Assert.NotEqual(createRealEstate.Address, result.Address);
+        }
+
+        [Fact]
+        public async Task ShouldCreateData_CréateRealEstateWithNegativeArea_WhenAreaIsNegative()
+        {
+            //arrange
+            RealEstateDto Negativedto = NegativeMockRealEstateData();
+
+            //act
+            var NegativeRealEstate = await Svc<IRealEstateServices>().Create(Negativedto);
+
+            //assert
+            //kontrollime, et kas loodud kinnisvara objekt
+            //aksepteerib negatiivset pindata
+            Assert.NotNull(NegativeRealEstate);
 
         }
 
+        //test kontrollib, et kas RealEstate kustutamisel
+        //kaob ankeet süsteemist
+        //tuleb kasutada Assertis Equal ja null
+        [Fact]
+        public async Task Should_RemoveRealEstateFromDatabase_WhenDelete()
+        {
+            //arrange
+            RealEstateDto dto = MockRealEstateData();
+
+            //act
+            var createRealEstate = await Svc<IRealEstateServices>().Create(dto);
+            var deleteRealEstate = await Svc<IRealEstateServices>().Delete((Guid)createRealEstate.Id);
+
+            var result = await Svc<IRealEstateServices>().DetailsAsync((Guid)createRealEstate.Id);
+
+            //assert
+            Assert.Null(result);
+            Assert.Equal(createRealEstate.Id, deleteRealEstate.Id);
+        }
 
 
         private RealEstateDto MockRealEstateData()
@@ -150,11 +213,63 @@ namespace ShopTARpe25.RealEstateTest
             return new RealEstateDto
             {
                 Area = 88.65,
-                Address = "Test location",
-                RoomNumber = 3,
-                BuildingType = "house",
-                CreatedAt = DateTime.UtcNow,
-                ModifiedAt = DateTime.UtcNow
+                Address = "TestAddress",
+                RoomNumber = 1,
+                BuildingType = "TestBuildingType",
+                CreatedAt = DateTime.Now,
+                ModifiedAt = DateTime.Now
+            };
+        }
+
+        private RealEstateDto NegativeMockRealEstateData()
+        {
+            return new RealEstateDto
+            {
+                Area = -88.65,
+                Address = "TestAddress",
+                RoomNumber = 1,
+                BuildingType = "TestBuildingType",
+                CreatedAt = DateTime.Now,
+                ModifiedAt = DateTime.Now
+            };
+        }
+
+        private RealEstateDto MockRealEstateData2()
+        {
+            return new RealEstateDto
+            {
+                Area = 120.00,
+                Address = "Sample Address",
+                RoomNumber = 8,
+                BuildingType = "House",
+                CreatedAt = DateTime.Now,
+                ModifiedAt = DateTime.Now
+            };
+        }
+
+        private RealEstateDto MockRealEstateDataUpdate()
+        {
+            return new RealEstateDto
+            {
+                Area = 100.00,
+                Address = "Woodland",
+                RoomNumber = 2,
+                BuildingType = "Hideout",
+                CreatedAt = DateTime.Now,
+                ModifiedAt = DateTime.Now
+            };
+        }
+
+        private RealEstateDto MockNullRealEstateData()
+        {
+            return new RealEstateDto
+            {
+                Area = null,
+                Address = null,
+                RoomNumber = 0,
+                BuildingType = null,
+                CreatedAt = null,
+                ModifiedAt = null
             };
         }
     }
