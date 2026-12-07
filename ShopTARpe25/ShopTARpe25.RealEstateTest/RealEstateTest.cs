@@ -2,8 +2,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Client;
 using ShopTARpe25.ApplicationServices.Services;
+using ShopTARpe25.Core.Domain;
 using ShopTARpe25.Core.Dto;
 using ShopTARpe25.Core.ServiceInterface;
+using ShopTARpe25.Data;
 using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
@@ -315,9 +317,78 @@ namespace ShopTARpe25.RealEstateTest
         //kus alguses tehakse create ja siis detailsAsync
 
         [Fact]
-        public async Task Should_ReturnRealEstate_WhenCorrectData()
+        public async Task Should_ReturnRealEstate_WhenCorrectDataDetailsAsync()
         {
+            //Arrange
+            RealEstateDto dto = MockRealEstateData();
 
+
+            //Act
+            var createRealEstate = await Svc<IRealEstateServices>().Create(dto);
+            var result = await Svc<IRealEstateServices>().DetailsAsync((Guid)createRealEstate.Id);
+
+            //Assert
+            Assert.NotNull(result);
+            Assert.Equal(createRealEstate.Id, result.Id);
+            Assert.Equal(createRealEstate.Area, result.Area);
+            Assert.Equal(createRealEstate.Address, result.Address);
+        }
+
+
+
+        [Fact]
+        public async Task Should_AddValidRealEstate_WhenDataIsValid()
+        {
+            //Arrange
+            RealEstateDto dto = MockRealEstateData();
+
+            //Act
+            var createRealEstate = await Svc<IRealEstateServices>().Create(dto);
+            var result = await Svc<IRealEstateServices>().DetailsAsync((Guid)createRealEstate.Id);
+
+
+            //Assert
+            Assert.IsType<double>(result.Area);
+            Assert.IsType<Guid>(result.Id);
+            Assert.IsType<string>(result.Address);
+            Assert.IsType<DateTime>(result.CreatedAt);
+        }
+
+        [Fact]
+        public async Task Should_DeleteRelatedImages_WhendeleteRealEstate()
+        {
+            //Arrange
+            //Üks Mockdata
+            //ankeediga on vaja ühedada pildid
+            var dto = MockRealEstateData();
+            var created = await Svc<IRealEstateServices>().Create(dto);
+
+            var db = Svc<ShopTARpe25Context>();
+            db.FileToDatabases.Add(new FileToDatabase
+            {
+                Id = Guid.NewGuid(),
+                RealEstateId = created.Id,
+                ImageTitle = "kitchen.jpg",
+                ImageData = new byte[] { 1, 2, 3, 4 }
+            });
+            db.FileToDatabases.Add(new FileToDatabase
+            {
+                Id = Guid.NewGuid(),
+                RealEstateId = created.Id,
+                ImageTitle = "kitchen.jpg",
+                ImageData = new byte[] { 5, 6, 7, 8 }
+            });
+            await db.SaveChangesAsync();
+
+            //Act
+            await Svc<IRealEstateServices>().Delete((Guid)created.Id);
+
+            //Assert
+            var leftovers = db.FileToDatabases
+                .Where(x => x.RealEstateId == created.Id)
+                .ToList();
+
+            Assert.Empty(leftovers);
         }
 
         private RealEstateDto MockRealEstateData()
