@@ -12,6 +12,5 @@ namespace ShopTARpe25.Core.ServiceInterface
         Task<RealEstate> Update(RealEstateDto dto);
         Task<RealEstate> DetailsAsync(Guid Id);
         Task<RealEstate> Delete(Guid Id);
-
     }
 }
