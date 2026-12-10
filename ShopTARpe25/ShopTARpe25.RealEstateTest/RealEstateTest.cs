@@ -492,6 +492,73 @@ namespace ShopTARpe25.RealEstateTest
             Assert.Equal(roomNumber, result.RoomNumber);
         }
 
+        //see loob kinnisvara, leiab selle, uuendab välju, kontrollib muutunu väärtusi
+        //ja kustutab objekti
+
+        [Theory]
+        [InlineData("Tallinn", "Pärnu", 2, 4, 65.5, 120.0)]
+        [InlineData("Tartu", "Viljandi", 3, 5, 80.0, 145.5)]
+        [InlineData("Rakvere", "Haapsalu", 1, 2, 45.5, 70.0)]
+        public async Task Should_CreateFindUpdateDeleteRealEstate(
+            string address,
+            string address2,
+            int roomNumber,
+            int roomNumber2,
+            int area,
+            int area2
+            )
+        {
+            //Arrange
+            var dto = new RealEstateDto
+            {
+                Address = address,
+                RoomNumber = roomNumber,
+                Area = area,
+                BuildingType = "House"
+            };
+
+            //Act
+            var created = await Svc<IRealEstateServices>().Create(dto);
+            var originalData = await Svc<IRealEstateServices>().DetailsAsync((Guid)created.Id);
+
+            var updateDto = new RealEstateDto
+            {
+                Id = created.Id,
+                Address = address2,
+                RoomNumber = roomNumber2,
+                Area = area2,
+                BuildingType = "House",
+                CreatedAt = dto.CreatedAt
+            };
+            var update = await Svc<IRealEstateServices>().Update(dto);
+            var updatedData = await Svc<IRealEstateServices>().DetailsAsync((Guid)created.Id);
+
+            var delete = await Svc<IRealEstateServices>().Delete((Guid)created.Id);
+            var deleteData = await Svc<IRealEstateServices>().DetailsAsync((Guid)created.Id);
+
+            //Assert
+
+            //Loomine ja leidmine 6
+
+            Assert.NotNull(created);
+            Assert.Equal(created.Id, originalData.Id);
+            Assert.Equal(area, originalData.Area);
+            Assert.Equal(roomNumber, originalData.RoomNumber);
+            Assert.Equal(address, originalData.Address);
+            Assert.Equal("House", originalData.BuildingType);
+
+            //Assert uuendamine 8
+            Assert.Equal(originalData.Id, updatedData.Id);
+            Assert.NotEqual(originalData.Address, updatedData.Address);
+            Assert.NotEqual(originalData.RoomNumber, updatedData.RoomNumber);
+            Assert.NotEqual(originalData.Area, updatedData.Area);
+            Assert.Equal(originalData.BuildingType, updatedData.BuildingType);
+
+
+
+
+        }
+
 
         private RealEstateDto MockRealEstateData()
         {
