@@ -530,7 +530,7 @@ namespace ShopTARpe25.RealEstateTest
                 BuildingType = "House",
                 CreatedAt = dto.CreatedAt
             };
-            var update = await Svc<IRealEstateServices>().Update(dto);
+            var update = await Svc<IRealEstateServices>().Update(updateDto);
             var updatedData = await Svc<IRealEstateServices>().DetailsAsync((Guid)created.Id);
 
             var delete = await Svc<IRealEstateServices>().Delete((Guid)created.Id);
@@ -548,17 +548,30 @@ namespace ShopTARpe25.RealEstateTest
             Assert.Equal("House", originalData.BuildingType);
 
             //Assert uuendamine 8
+            Assert.NotNull(update);
             Assert.Equal(originalData.Id, updatedData.Id);
-            Assert.NotEqual(originalData.Address, updatedData.Address);
-            Assert.NotEqual(originalData.RoomNumber, updatedData.RoomNumber);
-            Assert.NotEqual(originalData.Area, updatedData.Area);
-            Assert.Equal(originalData.BuildingType, updatedData.BuildingType);
 
+            Assert.NotEqual(address, updatedData.Address);
+            Assert.Equal(address2, updatedData.Address);
 
+            Assert.NotEqual(1, 20, updatedData.RoomNumber);
+            Assert.Equal(roomNumber2, updatedData.RoomNumber);
 
+            Assert.InRange(area, updatedData.RoomNumber);
+            Assert.Equal(area2, updatedData.Area);
+
+            //Assert uuesti lugemine, et vaadata andmete uuendamist 4
+            Assert.NotNull(updatedData);
+            Assert.Equal(address2, updatedData.Address);
+            Assert.Equal(roomNumber2, updatedData.RoomNumber);
+            Assert.Equal(area2, updatedData.Area);
+
+            //Assert kustutamine 3
+            Assert.NotNull(delete);
+            Assert.Equal(created.Id, delete.Id);
+            Assert.Null(deleteData);
 
         }
-
 
         private RealEstateDto MockRealEstateData()
         {

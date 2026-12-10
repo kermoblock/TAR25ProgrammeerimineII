@@ -27,7 +27,10 @@ namespace ShopTARpe25.ApplicationServices.Services
         //lubab sisestada negatiivset Area numbrit, aga me ei taha seda
         public async Task<RealEstate> Create(RealEstateDto dto)
         {
-            RealEstate domain = new();
+            //RealEstate domain = new();
+
+            var domain = await _context.RealEstates
+                .FirstOrDefaultAsync(x => x.Id == dto.Id);
 
             domain.Id = Guid.NewGuid();
             domain.Area = dto.Area;
@@ -52,9 +55,12 @@ namespace ShopTARpe25.ApplicationServices.Services
 
         public async Task<RealEstate> Update(RealEstateDto dto)
         {
-            RealEstate domain = new RealEstate();
+            //RealEstate domain = new RealEstate();
 
-            domain.Id = dto.Id;
+            var domain = await _context.RealEstates
+                .FirstOrDefaultAsync(x => x.Id == dto.Id);
+
+            //domain.Id = dto.Id;
             domain.Area = dto.Area;
             domain.Address = dto.Address;
             domain.RoomNumber = dto.RoomNumber;
