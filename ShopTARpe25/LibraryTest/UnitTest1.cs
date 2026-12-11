@@ -1,4 +1,4 @@
-﻿namespace LibraryTests
+﻿namespace LibraryTest
 {
     public class UnitTest1
     {
